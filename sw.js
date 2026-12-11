@@ -1,5 +1,5 @@
-const CACHE = 'kinsyu-v3.1';
-const FILES = ['./', './index.html', './manifest.json', './icon.svg', './qr.png'];
+const CACHE = 'kinsyu-v3.2';
+const FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-192.png', './qr.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
