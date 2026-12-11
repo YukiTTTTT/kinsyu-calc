@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#a8842c">
+<meta name="description" content="金種計算と電卓が一体化した、レジ締め・受付業務用ツール。枚数を数えて合計と差額をすぐ確認できます。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>金種計算＋電卓</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:#f6f4ef;color:#222}
+header{padding:8px 16px;text-align:center;background:#fff;border-bottom:2px solid #a8842c}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:12px;color:#666}
+main{max-width:520px;margin:0 auto;padding:8px 12px 24px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;padding:13px;border:1px solid #ccc;background:#fff;border-radius:10px;font-size:16px;cursor:pointer}
+.tabs button.active{background:#a8842c;color:#fff;border-color:#a8842c}
+.panel{display:none;background:#fff;border-radius:12px;padding:10px 14px 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.panel.active{display:block}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 4px;border-bottom:1px solid #eee;font-size:17px;text-align:right}
+td:first-child{font-size:20px;font-weight:700;letter-spacing:.02em}
+th:first-child,td:first-child{text-align:left;white-space:nowrap}
+.cnt{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.cnt button{min-width:38px;height:42px;padding:0 4px;border:1px solid #ccc;background:#fafafa;border-radius:8px;font-size:18px;cursor:pointer}
+.cnt button.ten{font-size:12px;min-width:46px;color:#7a5f1e;border-color:#d8c690}
+.cnt input{width:112px;text-align:right;padding:10px 8px;border:2px solid #bbb;border-radius:8px;font-size:20px;font-weight:600}
+.totalbar{position:sticky;bottom:0;background:#fff8e8;border-top:2px solid #a8842c;margin:10px -14px -14px;padding:8px 14px;border-radius:0 0 12px 12px;display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:flex-end;align-items:baseline}
+.total{font-size:19px;font-weight:700;white-space:nowrap}
+.totalbar .sub{font-size:16px;font-weight:700;white-space:nowrap}
+.totalbar .diffwrap{font-size:15px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row input[type=number],.row input[type=text]{flex:1;min-width:120px;padding:12px;border:2px solid #bbb;border-radius:8px;font-size:19px;font-weight:600;text-align:right}
+.btn{padding:11px 16px;border:0;border-radius:10px;background:#a8842c;color:#fff;font-size:15px;cursor:pointer}
+.btn.sub{background:#666}
+.btn.danger{background:#fff;color:#b03a2e;border:2px solid #d8a49c}
+.diff{font-weight:700}
+.diff.ok{color:#1a7f37}.diff.ng{color:#c0392b}
+label{font-size:13px;color:#555}
+#display{background:#222;color:#fff;font-size:38px;text-align:right;padding:16px;border-radius:12px;min-height:82px;word-break:break-all}
+#expr{font-size:14px;color:#bbb;min-height:19px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.keys button{height:66px;border:1px solid #ddd;border-radius:14px;background:#faf8f2;color:#222;font-size:26px;cursor:pointer;padding:0}
+.keys button:active{background:#efe6cc}
+.keys button.op{background:#f0e6cf;color:#7a5f1e;font-weight:700}
+.keys button.eq{background:#a8842c;color:#fff;font-weight:700}
+#panel-c .chip{font-size:15px;padding:11px 16px}
+.note{font-size:12px;color:#777;margin-top:10px;line-height:1.6}
+.chip{padding:7px 10px;border:1px solid #a8842c;background:#fff;color:#7a5f1e;border-radius:999px;font-size:13px;cursor:pointer}
+details.box{margin-top:8px;border-top:1px solid #eee;padding-top:8px}
+details.box summary{cursor:pointer;font-size:15px;color:#555;padding:4px 0}
+.setgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.setgrid label{display:flex;align-items:center;gap:8px;font-size:16px;color:#333;
+padding:10px 14px;border:2px solid #ddd;border-radius:10px;background:#fff;cursor:pointer}
+.setgrid label:has(input:checked){border-color:#a8842c;background:#fff8e8;font-weight:700}
+.setgrid input{width:20px;height:20px;accent-color:#a8842c;margin:0}
+footer{text-align:center;font-size:11px;color:#999;padding:8px 0 18px}
+.flow{border:2px solid #a8842c;border-radius:12px;padding:14px;margin-top:16px;background:#fffdf6}
+.flow h2{margin:0;font-size:16px}
+.step{display:flex;align-items:center;gap:10px;margin-top:10px}
+.stepnum{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#a8842c;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px}
+.step label{font-size:15px;font-weight:600;color:#333;min-width:108px}
+.stepval{flex:1;min-width:0;white-space:nowrap;text-align:right;font-size:22px;font-weight:700;background:#f3ead2;border-radius:8px;padding:10px 12px}
+.stepval.result{background:#a8842c;color:#fff;font-size:24px}
+.step input{flex:1;min-width:100px;padding:12px;border:2px solid #a8842c;border-radius:8px;font-size:20px;font-weight:600;text-align:right;background:#fff}
+.arrow{text-align:center;color:#a8842c;font-weight:700;font-size:15px;margin:6px 0 6px 40px;text-align:left}
+</style>
+</head>
+<body>
+<header><h1>金種計算 ＋ 電卓</h1></header>
+<main>
+<div class="tabs">
+<button id="tab-k" class="active" onclick="show('k')">金種計算</button>
+<button id="tab-c" onclick="show('c')">電卓</button>
+</div>
+
+<section id="panel-k" class="panel active">
+<div class="row" id="installRow" style="display:none">
+<button class="btn" onclick="installApp()">📱 ホーム画面に追加する</button>
+</div>
+<details class="box">
+<summary>表示する金額</summary>
+<div class="setgrid" id="denomSettings"></div>
+</details>
+
+<div class="row">
+<button class="btn danger" onclick="clearAll()" style="margin-left:auto">全部クリア</button>
+<button class="btn sub" onclick="clearCounts()" style="margin-left:14px">枚数のみクリア</button>
+</div>
+<table><thead><tr><th>金種</th><th>枚数</th><th>小計</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note" id="hiddenWarn" style="display:none;color:#c0392b;font-weight:700"></p>
+
+<div class="flow">
+<h2>売上計算</h2>
+<div class="step"><span class="stepnum">1</span><label>数えた合計</label><div class="stepval"><span id="total2">0</span> 円</div></div>
+<div class="step"><span class="stepnum">2</span><label for="floatAmt">釣銭準備額</label><input type="text" inputmode="numeric" id="floatAmt" placeholder="釣銭" onfocus="this.select()" oninput="fmtMoney(this);updateTotals()"></div>
+<div class="step"><span class="stepnum">3</span><label>当日券売上</label><div class="stepval result"><span id="sales2">―</span></div></div>
+<div class="step"><span class="stepnum">4</span><label for="expected">動き表上の売上</label><input type="text" inputmode="numeric" id="expected" placeholder="動き表の合計" onfocus="this.select()" oninput="fmtMoney(this);updateTotals()"></div>
+<div class="step" style="margin-top:8px"><span class="stepnum" style="background:#666">✓</span><label>過不足</label><div class="stepval"><span id="diff2" class="diff">―</span></div></div>
+</div>
+
+
+<details class="box">
+<summary>📱 スマホに入れる方法</summary>
+<p class="note">
+このページのURLを開いて、ブラウザのメニューから「ホーム画面に追加」または「アプリをインストール」を選ぶと、アプリとして使えます。初回以降はオフラインでも動きます。
+</p>
+</details>
+
+<div class="totalbar">
+<div class="total">① 合計 <span id="total">0</span> 円</div>
+<div class="sub">③ 当日券売上 <span id="sales">―</span></div>
+<div class="diffwrap">過不足：<span id="diff" class="diff">―</span></div>
+</div>
+</section>
+
+<section id="panel-c" class="panel">
+<div id="display"><div id="expr"></div><div id="cur">0</div></div>
+<div class="keys" id="keys"></div>
+<div class="row" style="margin-top:12px">
+<button class="btn" onclick="taxAmount(0.10)">領収書の消費税額（10%）</button>
+</div>
+<p class="note">税込金額を入れて押すと、領収書の内訳に書く消費税額（小数点以下切り捨て）が出ます。</p>
+</section>
+</main>
+<footer>金種計算＋電卓 v2.9</footer>
+<script>
+const DENOMS=[10000,5000,2000,1000,500,100,50,10,5,1];
+let counts={}; DENOMS.forEach(d=>counts[d]=0);
+let hidden={2000:true,50:true,10:true,5:true,1:true};
+try{const saved=JSON.parse(localStorage.getItem('kinsyu-state')||'null');
+if(saved){counts=Object.assign(counts,saved.counts||{});
+hidden=saved.hidden||hidden;
+if(!saved.def2)hidden={2000:true,50:true,10:true,5:true,1:true};
+setTimeout(()=>{document.getElementById('floatAmt').value=saved.floatAmt||'';
+document.getElementById('expected').value=saved.expected||saved.target||'';
+fmtMoney(document.getElementById('floatAmt'));fmtMoney(document.getElementById('expected'));
+buildAll();},0);}}catch(e){}
+function save(){try{localStorage.setItem('kinsyu-state',JSON.stringify({def2:true,counts:counts,hidden:hidden,
+floatAmt:document.getElementById('floatAmt').value,
+expected:document.getElementById('expected').value}));}catch(e){}}
+function fmt(n){return Number(n).toLocaleString('ja-JP');}
+function parseAmt(id){const v=document.getElementById(id).value.replace(/[^0-9]/g,'');
+return v===''?NaN:parseInt(v,10);}
+function fmtMoney(el){const v=el.value.replace(/[^0-9]/g,'');
+el.value=v===''? '':parseInt(v,10).toLocaleString('ja-JP');}
+function activeDenoms(){return DENOMS.filter(d=>!hidden[d]);}
+function buildAll(){buildSettings();render();}
+function buildSettings(){
+const box=document.getElementById('denomSettings'); box.innerHTML='';
+DENOMS.forEach(d=>{const l=document.createElement('label');
+l.innerHTML=`<input type="checkbox" ${hidden[d]?'':'checked'}> ${fmt(d)}円`;
+l.querySelector('input').onchange=e=>{hidden[d]=!e.target.checked;save();render();};
+box.appendChild(l);});
+}
+function render(){
+const tb=document.getElementById('rows'); tb.innerHTML='';
+activeDenoms().forEach(d=>{
+const tr=document.createElement('tr');
+tr.innerHTML=`<td>${fmt(d)}円</td>
+<td><div class="cnt"><input type="number" min="0" inputmode="numeric" placeholder="0" value="${counts[d]||''}" onfocus="this.select()" oninput="setC(${d},this.value)"></div></td>
+<td id="sub-${d}">${fmt(d*(counts[d]||0))}</td>`;
+tb.appendChild(tr);
+});
+updateTotals();
+}
+function updateTotals(){
+let total=0;
+DENOMS.forEach(d=>{const sub=d*(counts[d]||0);total+=sub;
+const el=document.getElementById('sub-'+d); if(el)el.textContent=fmt(sub);});
+const hiddenWith=DENOMS.filter(d=>hidden[d]&&(counts[d]||0)>0);
+const warn=document.getElementById('hiddenWarn');
+if(hiddenWith.length){warn.style.display='';
+warn.textContent='⚠ 表示していない金種に枚数が入っています（合計に含まれています）：'+
+hiddenWith.map(d=>fmt(d)+'円×'+counts[d]).join('、');}
+else warn.style.display='none';
+document.getElementById('total').textContent=fmt(total);
+const fl=parseAmt('floatAmt');
+const sales=isNaN(fl)?null:total-fl;
+document.getElementById('sales').textContent=sales===null?'―':fmt(sales)+' 円';
+document.getElementById('total2').textContent=fmt(total);
+document.getElementById('sales2').textContent=sales===null?'―':fmt(sales)+' 円';
+const exp=parseAmt('expected');
+const diff=document.getElementById('diff');
+const diff2=document.getElementById('diff2');
+if(sales===null||isNaN(exp)){diff.textContent='―';diff.className='diff';diff2.textContent='―';diff2.className='diff';}
+else{const df=sales-exp;const txt=(df>0?'+':'')+fmt(df)+' 円'+(df===0?'（一致）':'');
+diff.textContent=txt;diff.className='diff '+(df===0?'ok':'ng');
+diff2.textContent=txt;diff2.className='diff '+(df===0?'ok':'ng');}
+save();
+return {total:total,sales:sales};
+}
+function setC(d,v){counts[d]=Math.max(0,parseInt(v,10)||0);updateTotals();}
+function clearCounts(){
+DENOMS.forEach(d=>counts[d]=0);render();
+}
+function clearAll(){
+DENOMS.forEach(d=>counts[d]=0);
+document.getElementById('floatAmt').value='';
+document.getElementById('expected').value='';
+render();
+}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;
+document.getElementById('installRow').style.display='';});
+function installApp(){if(!deferredInstall)return;deferredInstall.prompt();
+deferredInstall.userChoice.then(()=>{deferredInstall=null;
+document.getElementById('installRow').style.display='none';});}
+function show(which){
+document.getElementById('panel-k').classList.toggle('active',which==='k');
+document.getElementById('panel-c').classList.toggle('active',which==='c');
+document.getElementById('tab-k').classList.toggle('active',which==='k');
+document.getElementById('tab-c').classList.toggle('active',which==='c');
+}
+/* calculator */
+let exprStr='',exprLabel='',justEvaluated=false;
+const KEYS=['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','＋','()','0','.','='];
+const kc=document.getElementById('keys');
+KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=k;
+if('÷×−＋'.includes(k))b.className='op'; if(k==='=')b.className='eq';
+b.onclick=()=>press(k);kc.appendChild(b);});
+function fmtCalcStr(str){
+return str.replace(/\d+(\.\d*)?/g,m=>{
+const n=parseFloat(m);if(isNaN(n))return m;
+return m.endsWith('.')?Math.trunc(n).toLocaleString('ja-JP')+'.':n.toLocaleString('ja-JP',{maximumFractionDigits:10});});}
+function drawCalc(){
+document.getElementById('cur').textContent=exprStr?fmtCalcStr(exprStr):'0';
+document.getElementById('expr').textContent=exprLabel;}
+function evaluate(str){
+let t=str.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/＋/g,'+').replace(/%/g,'/100');
+if(!/^[0-9.+\-*/() ]+$/.test(t))return NaN;
+const open=(t.match(/\(/g)||[]).length,close=(t.match(/\)/g)||[]).length;
+if(close>open)return NaN;
+t+=')'.repeat(open-close);
+try{const v=Function('"use strict";return('+t+')')();
+return typeof v==='number'&&isFinite(v)?Math.round(v*1e10)/1e10:NaN;}catch(e){return NaN;}}
+function currentValue(){return exprStr?evaluate(exprStr):NaN;}
+function press(k){
+const last=exprStr.slice(-1);
+if(k==='C'){exprStr='';exprLabel='';justEvaluated=false;}
+else if(k==='⌫'){exprStr=exprStr.slice(0,-1);justEvaluated=false;}
+else if(k==='='){
+if(!exprStr)return;
+const v=evaluate(exprStr);
+exprLabel=fmtCalcStr(exprStr)+' =';
+exprStr=isNaN(v)?'':String(v);
+if(isNaN(v))exprLabel='エラー';
+justEvaluated=true;}
+else if(k==='()'){
+const open=(exprStr.match(/\(/g)||[]).length,close=(exprStr.match(/\)/g)||[]).length;
+if(justEvaluated){exprStr='';justEvaluated=false;}
+if(open>close&&/[0-9)%]/.test(last))exprStr+=')';
+else exprStr+=(/[0-9)%]/.test(last)?'×(':'(');
+exprLabel='';}
+else if(/[0-9]/.test(k)){
+if(justEvaluated){exprStr='';exprLabel='';justEvaluated=false;}
+if(last===')')exprStr+='×';
+exprStr+=k;}
+else if(k==='.'){
+if(justEvaluated){exprStr='0.';exprLabel='';justEvaluated=false;}
+else{
+const seg=exprStr.split(/[＋−×÷()]/).pop();
+if(!seg.includes('.'))exprStr+=(seg===''?'0.':'.');}}
+else if(k==='%'){
+if(/[0-9)]/.test(last))exprStr+='%';}
+else{ /* operator */
+if(!exprStr&&k!=='−')return;
+if('＋−×÷'.includes(last))exprStr=exprStr.slice(0,-1)+k;
+else if(last!=='(')exprStr+=k;
+exprLabel='';justEvaluated=false;}
+drawCalc();}
+function taxAmount(rate){const v=currentValue();if(isNaN(v))return;
+const tax=Math.floor(v*rate/(1+rate));
+exprLabel=fmtCalcStr(String(v))+'円の消費税額 税抜 '+(v-tax).toLocaleString('ja-JP')+'円';
+exprStr=String(tax);justEvaluated=true;drawCalc();}
+buildAll();drawCalc();
+try{localStorage.removeItem('kinsyu-records');}catch(e){}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>
